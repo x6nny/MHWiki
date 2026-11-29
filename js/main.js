@@ -12,6 +12,7 @@ const SECTIONS = [
   { id: "research-points", name: "Research Points", icon: "assets/icons/rp.png",           desc: "Crates, furnaces, tier unlocks & blueprints", cat: "economy",     keys: "rp research points blueprints craftsman crates diamond crate golden crate shadow crate research center industrial scarab blueprint farm afk", ready: true },
   { id: "shards-of-life", name: "Shards of Life", icon: "assets/sol/shard.webp",          desc: "Life skipping, Reborn Shop & Enchanted costs",  cat: "progression", keys: "shards of life sol life skip skipping salvage craftsman reborn shop enchanted platforms shard park shard city gift of life", ready: true },
   { id: "mpu-calculator", name: "MPU Calculator", icon: "assets/icons/upgrade.png",       desc: "Multiplier per unit for your upgrader setup",    cat: "progression", keys: "mpu multiplier per unit calculator upgrader upgraders setup length mine mines spookdemon ghosts best", ready: true },
+  { id: "setup-builder",  name: "Setup Builder",  icon: "assets/icons/setup-builder.svg", desc: "Plan your base on a plot-sized grid, with auto build", cat: "progression", keys: "setup builder base planner layout grid plot auto build cannon dragon cannon turn setup mid plat midplat mpu tricks money per second earnings beta", ready: true, beta: true },
   { id: "crafting",       name: "Crafting",       icon: "assets/icons/craftsman.png",       desc: "Enchanted & Superstitious recipes, forge planner", cat: "progression", keys: "crafting craft recipes enchanted superstitious craftsman draedon catalyst catalysts elements aether water earth fire order entropy true book of knowledge forge", ready: true },
   { id: "gamepasses",     name: "Gamepasses",     icon: "assets/icons/robux.png",         desc: "Robux passes and their perks",               cat: "economy",     keys: "vip premium executive dark knight robux perks shiny charm",  ready: true },
   { id: "status-effects", name: "Status Effects", icon: null,                             desc: "Fire, frostbite, radioactive, poison…",      cat: "items",       keys: "ore properties fire frostbite radioactive poison sparkles wet anti-gravity shield", ready: true },
@@ -312,7 +313,7 @@ function renderPalette() {
   pList.innerHTML = results.map((s, i) => `
     <li data-id="${s.id}" class="${i === sel ? "sel" : ""}" style="--i:${i}">
       ${s.icon ? `<img src="${s.icon}" alt="">` : `<span class="fxdot"></span>`}
-      <div><strong>${s.name}</strong><small>${s.desc}</small></div>
+      <div><strong>${s.name}${s.beta ? ' <b class="beta-tag sm">BETA</b>' : ""}</strong><small>${s.desc}</small></div>
       <span class="go">↵ open</span>
     </li>`).join("");
 }

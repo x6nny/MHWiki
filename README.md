@@ -31,6 +31,7 @@ It's a plain static site: HTML, CSS and JavaScript with no build step and no fra
 | **Rebirth Tracker** | ETA to your life goal, a grind planner and a milestone graph. |
 | **Shards of Life** | Life-skipping costs, the Reborn Shop and Enchanted prices. |
 | **MPU Calculator** | Multiplier per unit for an upgrader setup: `multiplier^(1/length) = MPU`. Pick several upgraders, or mines with special upgrades, and set your own length. |
+| **Setup Builder** *(beta)* | Plan your base on a grid the size of your plot (sacrifice + Executive), place items by their length × width and height, pick your mine (or use SpookDemon-style mines just for their ghosts) and see what it earns. **Auto build** lays out Dragon Cannon lines (38–53 cells between cannons, mid plat at 19 or 20 units, MPU tricks) or one long upgrader line, from every item or only the ones you've ticked. |
 | **Daily Tasks** | Daily and weekly tasks, uC rewards and a Daily Gift streak tracker. Resets at 00:00 UTC. |
 
 ### Inventory
@@ -55,7 +56,7 @@ Plus a **Settings** page for themes, animations, text and number display, and ma
 
 People can create a wiki account with a username and password. With an account:
 
-- **Trackers sync between devices.** This covers the Shiny Checklist, Rebirth Tracker, Daily Tasks, Daily Gift streak and Settings.
+- **Trackers sync between devices.** This covers the Shiny Checklist, Rebirth Tracker, Daily Tasks, Daily Gift streak, Settings, and your Setup Builder setup and ticked items.
 - **Comments** work at the bottom of every page and on each item in the Item Index.
 - **Profiles** show other players your picture, bio and banner colour along with your shiny progress, rebirth and streak. Pick a picture by uploading one (it's cropped and shrunk to 128×128 in your browser) or by choosing any wiki item. You can hide your profile from the account menu.
 - **Linking a Roblox account** shows it on your profile with a verified tick and a link to its badges in the User Tracker. It's only for show, not for signing in. To prove the account is theirs, the player pastes a short word code (e.g. `haven lava otter prism comet`) into their Roblox profile's About section. The Apps Script reads the profile from Roblox and links it when the code is there. Each Roblox account can only be linked to one wiki account.

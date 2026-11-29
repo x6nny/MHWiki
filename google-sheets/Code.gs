@@ -18,7 +18,7 @@
 var CFG = {
   SESSION_DAYS: 30,
   ITERATIONS: 2500,              // password scrambling rounds (stored per user, so it can be raised later)
-  KEYS: ['mh-shiny-checklist-v1', 'mh-rebirth-tracker-v1', 'mh-task-tracker-v1', 'mh-gift-streak-v1', 'mh-settings-v1'],
+  KEYS: ['mh-shiny-checklist-v1', 'mh-rebirth-tracker-v1', 'mh-task-tracker-v1', 'mh-gift-streak-v1', 'mh-settings-v1', 'mh-setup-builder-v1', 'mh-setup-owned-v1'],
   TRACKER_MAX: 400000,           // characters per tracker
   CHUNK: 40000,                  // a sheet cell holds 50,000 characters; long trackers spread over several cells
   COMMENT_MAX: 1000,

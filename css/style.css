@@ -1295,3 +1295,11 @@ html.sb-mini { --sbw: 74px; }
 .cm-who:hover .cm-ava { transform: scale(1.08); }
 .cm-name { color: inherit; text-decoration: none; }
 .cm-name:hover b { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ---------- BETA tags (sidebar link, page titles, home cards) ---------- */
+.sb-beta, .beta-tag { flex: none; display: inline-flex; align-items: center; padding: 2px 7px; border-radius: 999px; font: 800 9.5px/1.2 var(--font-mono, monospace); letter-spacing: .09em; color: #1c1100; background: linear-gradient(135deg, #ffd166, #ff9f43); box-shadow: 0 0 12px -2px rgba(255,180,80,.55); }
+.sb-beta { margin-left: auto; }
+.beta-tag { vertical-align: middle; padding: 4px 11px; font-size: 12px; transform: translateY(-.25em); }
+@media (min-width: 1560px) { html.sb-mini .sb-beta { position: absolute; top: 3px; right: 6px; padding: 0; width: 8px; height: 8px; font-size: 0; } }
+@media (min-width: 1181px) and (max-width: 1559px) { html:not(.sb-peek) .sb-beta { position: absolute; top: 3px; right: 6px; padding: 0; width: 8px; height: 8px; font-size: 0; } }
+.beta-tag.sm { padding: 2px 7px; font-size: 9.5px; transform: translateY(-.1em); margin-left: 4px; }

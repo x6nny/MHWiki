@@ -22,6 +22,8 @@
     "mh-task-tracker-v1": "Daily Tasks",
     "mh-gift-streak-v1": "Daily Gift streak",
     "mh-settings-v1": "Settings",
+    "mh-setup-builder-v1": "Setup Builder",
+    "mh-setup-owned-v1": "Setup Builder items",
   };
   const KEYS = Object.keys(SYNC);
   const META = "mh-sync-meta-v1", SESSION = "mh-session-v1";

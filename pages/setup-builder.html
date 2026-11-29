@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Setup Builder (beta) · Miner's Haven Wiki</title>
+  <meta name="referrer" content="no-referrer" />
+  <meta name="description" content="Plan your Miner's Haven base on a grid the size of your plot: place mines, upgraders, furnaces and platforms, see what it earns, or let auto build make a Dragon Cannon setup." />
+  <link rel="icon" href="../assets/icons/setup-builder.svg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Sora:wght@400;600;700;800&family=Manrope:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script src="../js/settings.js?v=51"></script>
+  <link rel="stylesheet" href="../css/style.css?v=62" />
+  <link rel="stylesheet" href="../css/subpage.css?v=51" />
+  <link rel="stylesheet" href="../css/setup-builder.css?v=62" />
+</head>
+<body class="subpage su-page">
+  <div class="backdrop" aria-hidden="true">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="blob b4"></div>
+    <div class="grid-lines"></div>
+    <canvas id="ore-field"></canvas>
+    <div class="grain"></div>
+  </div>
+
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="mbar glass" id="mbar">
+    <button class="mbar-menu" id="sbOpen" type="button" aria-controls="sidebar" aria-expanded="false" aria-label="Open menu"><span></span><span></span><span></span></button>
+    <a href="../index.html" class="brand"><img src="../assets/icons/rebirth.png" alt="" class="brand-icon" /><span>Haven<b>Wiki</b></span></a>
+    <a class="settings-btn" href="settings.html" aria-label="Settings" title="Settings"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></svg></a>
+  </header>
+  <div class="sb-scrim" id="sbScrim" hidden></div>
+  <aside class="sidebar glass" id="sidebar" aria-label="Site menu">
+    <div class="sb-top">
+      <a href="../index.html" class="brand sb-brand"><img src="../assets/icons/rebirth.png" alt="" class="brand-icon" /><span class="sb-t">Haven<b>Wiki</b></span></a>
+      <button class="sb-collapse" id="sbCollapse" type="button" aria-label="Collapse menu" title="Collapse menu"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M15 6l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <button class="sb-close" id="sbClose" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg></button>
+    </div>
+    <label class="sb-find" title="Find a page"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M20 20l-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="sbFind" type="search" placeholder="Find a page…" autocomplete="off" aria-label="Find a page" /><kbd>/</kbd></label>
+    <nav class="sb-nav" aria-label="Pages">
+      <a class="sb-link" href="../index.html" data-k="home" title="Home"><span class="sb-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-7 9 7"/><path d="M5.5 9.5V20h4.5v-6h4v6h4.5V9.5"/></g></svg></span><span class="sb-t">Home</span></a>
+      <div class="sb-group" data-g="info">
+        <button class="sb-gh" type="button" aria-expanded="true"><span>Info</span><em>11</em><svg class="sb-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="sb-gl">
+          <a class="sb-link" href="item-index.html" data-k="item-index" title="Item Index"><span class="sb-ic img"><img src="../assets/icons/money.png" alt="" loading="lazy" /></span><span class="sb-t">Item Index</span></a>
+          <a class="sb-link" href="sacrifice.html" data-k="sacrifice" title="Sacrifice"><span class="sb-ic img"><img src="../assets/icons/draedon.png" alt="" loading="lazy" /></span><span class="sb-t">Sacrifice</span></a>
+          <a class="sb-link" href="crafting.html" data-k="crafting" title="Crafting"><span class="sb-ic img"><img src="../assets/icons/craftsman.png" alt="" loading="lazy" /></span><span class="sb-t">Crafting</span></a>
+          <a class="sb-link" href="rebirth.html" data-k="rebirth" title="Rebirth"><span class="sb-ic img"><img src="../assets/icons/rebirth.png" alt="" loading="lazy" /></span><span class="sb-t">Rebirth</span></a>
+          <a class="sb-link" href="research-points.html" data-k="research-points" title="Research Points"><span class="sb-ic img"><img src="../assets/icons/rp.png" alt="" loading="lazy" /></span><span class="sb-t">Research Points</span></a>
+          <a class="sb-link" href="status-effects.html" data-k="status-effects" title="Status Effects"><span class="sb-ic img"><i class="sb-fx" aria-hidden="true"></i></span><span class="sb-t">Status Effects</span></a>
+          <a class="sb-link" href="cash-suffixes.html" data-k="cash-suffixes" title="Cash Suffixes"><span class="sb-ic img"><img src="../assets/icons/money.png" alt="" loading="lazy" /></span><span class="sb-t">Cash Suffixes</span></a>
+          <a class="sb-link" href="codes.html" data-k="codes" title="Codes"><span class="sb-ic img"><img src="../assets/icons/uc.png" alt="" loading="lazy" /></span><span class="sb-t">Codes</span></a>
+          <a class="sb-link" href="npcs.html" data-k="npcs" title="NPCs"><span class="sb-ic img"><img src="../assets/icons/craftsman.png" alt="" loading="lazy" /></span><span class="sb-t">NPCs</span></a>
+          <a class="sb-link" href="mystery-boxes.html" data-k="mystery-boxes" title="Mystery Boxes"><span class="sb-ic img"><img src="../assets/icons/spook-mcdooks.png" alt="" loading="lazy" /></span><span class="sb-t">Mystery Boxes</span></a>
+          <a class="sb-link" href="events.html" data-k="events" title="Events"><span class="sb-ic img"><img src="../assets/icons/winter.png" alt="" loading="lazy" /></span><span class="sb-t">Events</span></a>
+        </div>
+      </div>
+      <div class="sb-group" data-g="calc">
+        <button class="sb-gh" type="button" aria-expanded="true"><span>Calculators</span><em>5</em><svg class="sb-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="sb-gl">
+          <a class="sb-link" href="rebirth-tracker.html" data-k="rebirth-tracker" title="Rebirth Tracker"><span class="sb-ic img"><img src="../assets/icons/rebirth.png" alt="" loading="lazy" /></span><span class="sb-t">Rebirth Tracker</span></a>
+          <a class="sb-link" href="shards-of-life.html" data-k="shards-of-life" title="Shards of Life"><span class="sb-ic img"><img src="../assets/sol/shard.webp" alt="" loading="lazy" /></span><span class="sb-t">Shards of Life</span></a>
+          <a class="sb-link" href="mpu-calculator.html" data-k="mpu-calculator" title="MPU Calculator"><span class="sb-ic img"><img src="../assets/icons/upgrade.png" alt="" loading="lazy" /></span><span class="sb-t">MPU Calculator</span></a>
+          <a class="sb-link current" href="setup-builder.html" data-k="setup-builder" title="Setup Builder (beta)" aria-current="page"><span class="sb-ic img"><img src="../assets/icons/setup-builder.svg" alt="" loading="lazy" /></span><span class="sb-t">Setup Builder</span><b class="sb-beta" aria-label="beta">BETA</b></a>
+          <a class="sb-link" href="daily-tasks.html" data-k="daily-tasks" title="Daily Tasks"><span class="sb-ic img"><img src="../assets/icons/uc.png" alt="" loading="lazy" /></span><span class="sb-t">Daily Tasks</span></a>
+        </div>
+      </div>
+      <div class="sb-group" data-g="inv">
+        <button class="sb-gh" type="button" aria-expanded="true"><span>Inventory</span><em>2</em><svg class="sb-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="sb-gl">
+          <a class="sb-link" href="shiny-checklist.html" data-k="shiny-checklist" title="Shiny Checklist"><span class="sb-ic img"><img src="../assets/icons/shiny.png" alt="" loading="lazy" /></span><span class="sb-t">Shiny Checklist</span></a>
+          <a class="sb-link" href="gamepasses.html" data-k="gamepasses" title="Gamepasses"><span class="sb-ic img"><img src="../assets/icons/robux.png" alt="" loading="lazy" /></span><span class="sb-t">Gamepasses</span></a>
+        </div>
+      </div>
+      <div class="sb-group" data-g="stats">
+        <button class="sb-gh" type="button" aria-expanded="true"><span>Stats</span><em>4</em><svg class="sb-chev" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <div class="sb-gl">
+          <a class="sb-link" href="update-log.html" data-k="update-log" title="Update Log"><span class="sb-ic img"><img src="../assets/icons/halloween.png" alt="" loading="lazy" /></span><span class="sb-t">Update Log</span></a>
+          <a class="sb-link" href="game-tracker.html" data-k="game-tracker" title="Game Tracker"><span class="sb-ic img"><img src="../assets/icons/money.png" alt="" loading="lazy" /></span><span class="sb-t">Game Tracker</span></a>
+          <a class="sb-link" href="user-tracker.html" data-k="user-tracker" title="User Tracker"><span class="sb-ic img"><img src="../assets/icons/masked-man.png" alt="" loading="lazy" /></span><span class="sb-t">User Tracker</span></a>
+          <a class="sb-link" href="profiles.html" data-k="profiles" title="Profiles"><span class="sb-ic img"><img src="../assets/icons/profile.svg" alt="" loading="lazy" /></span><span class="sb-t">Profiles</span></a>
+        </div>
+      </div>
+      <p class="sb-none" id="sbNone" hidden>No pages match.</p>
+    </nav>
+    <div class="sb-foot">
+      <a class="sb-link" href="settings.html" data-k="settings" title="Settings"><span class="sb-ic"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></g></svg></span><span class="sb-t">Settings</span></a>
+      <a class="sb-discord" href="https://discord.gg/minershaven" target="_blank" rel="noopener" title="Join our Discord"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.61 1.25a18.27 18.27 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.74 19.74 0 0 0-4.89 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.29 1.23-1.99a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.07 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.78 1.36 1.22 1.99a.08.08 0 0 0 .08.03 19.84 19.84 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/></svg><span class="sb-t">Join our Discord</span></a>
+    </div>
+  </aside>
+
+  <main id="main">
+    <section class="page-hero su-hero">
+      <div>
+        <nav class="crumbs intro" style="--d:0" aria-label="Breadcrumb">
+          <a href="../index.html">Home</a><span>/</span><b>Setup Builder</b>
+        </nav>
+        <h1 class="intro" style="--d:1"><span class="shine su-shine">Setup Builder</span> <b class="beta-tag" title="Still being worked on: numbers are estimates">BETA</b></h1>
+        <p class="lede intro" style="--d:2">Plan your base on a grid the size of your plot. Place your <b>mine</b>, <b>upgraders</b>, <b>platforms</b> and <b>furnace</b>, and see what the setup earns. Or press <b>Auto build</b> and let it lay out a Dragon Cannon line or a long upgrader line from your items.</p>
+      </div>
+    </section>
+
+    <section class="su-app intro" style="--d:3" id="suApp" aria-label="Setup builder">
+      <div class="su-bar glass" id="suBar"></div>
+      <div class="su-cols">
+        <aside class="su-pal glass" id="suPal" aria-label="Items"></aside>
+        <div class="su-stage glass">
+          <div class="su-stagebar" id="suStageBar"></div>
+          <div class="su-scroll" id="suScroll"><div class="su-board" id="suBoard" role="application" aria-label="Your plot"></div></div>
+          <p class="su-tip" id="suTip"></p>
+        </div>
+        <aside class="su-side" id="suSide"></aside>
+      </div>
+    </section>
+
+    <section class="su-how glass reveal">
+      <h2>How it works</h2>
+      <div class="su-how-grid">
+        <div><b>Your plot</b><p>50×50 to start, 56×56 after the Ultimate Sacrifice and 62×62 after the Second. Executive adds 12 cells a side (74×74 at S+). Items take their length × width in cells; press <kbd>R</kbd> to turn one.</p></div>
+        <div><b>Earnings</b><p>Ore value × every upgrader's multiplier (each counts once) × ghost hits × your furnace, times how many ores your mine drops a second. Mines that scale with your life or boxes use <b>Your stats</b>.</p></div>
+        <div><b>Height</b><p>Items can share cells when one is above the other. Heights are counted from the ground, the same level as Dragon Cannons, so a mid plat is +4 and items under it can go below 0.</p></div>
+        <div><b>Auto build</b><p>Picks the upgraders with the best multiplier for the space. Cannon lines use the gap you choose (38 to 53 units), an optional mid plat at 19 or 20 units, and the usual MPU tricks. Turn items aren't placed.</p></div>
+      </div>
+      <p class="su-beta-note"><b class="beta-tag sm">BETA</b> Numbers are estimates from the wiki's item data. Some items work differently in game (resetters, tags, fire timers), so check big setups in game. Type your own values into any item to correct them.</p>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner glass reveal">
+      <div class="brand">
+        <img src="../assets/icons/rebirth.png" alt="" class="brand-icon" />
+        <span>Haven<b>Wiki</b></span>
+      </div>
+      <p>
+        Setup Builder is in beta. Earnings use the wiki's item data and your own numbers; your setups and ticked items are saved in this browser (and to your account when you're signed in).
+      </p>
+      <a class="discord-cta" href="https://discord.gg/minershaven" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M20.32 4.37a19.8 19.8 0 0 0-4.89-1.52.07.07 0 0 0-.08.04c-.21.38-.44.87-.61 1.25a18.27 18.27 0 0 0-5.49 0 12.6 12.6 0 0 0-.62-1.25.08.08 0 0 0-.08-.04 19.74 19.74 0 0 0-4.89 1.52.07.07 0 0 0-.03.03C.53 9.05-.32 13.58.1 18.06a.08.08 0 0 0 .03.06 19.9 19.9 0 0 0 5.99 3.03.08.08 0 0 0 .08-.03c.46-.63.87-1.29 1.23-1.99a.08.08 0 0 0-.04-.11 13.1 13.1 0 0 1-1.87-.89.08.08 0 0 1-.01-.13l.37-.29a.07.07 0 0 1 .08-.01c3.93 1.79 8.18 1.79 12.07 0a.07.07 0 0 1 .08.01l.37.29a.08.08 0 0 1-.01.13c-.6.35-1.22.65-1.87.89a.08.08 0 0 0-.04.11c.36.7.78 1.36 1.22 1.99a.08.08 0 0 0 .08.03 19.84 19.84 0 0 0 6-3.03.08.08 0 0 0 .03-.06c.5-5.18-.84-9.67-3.55-13.66a.06.06 0 0 0-.03-.03ZM8.02 15.33c-1.18 0-2.16-1.08-2.16-2.42 0-1.33.96-2.42 2.16-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.96 2.42-2.16 2.42Zm7.97 0c-1.18 0-2.15-1.08-2.15-2.42 0-1.33.95-2.42 2.15-2.42 1.21 0 2.18 1.1 2.16 2.42 0 1.34-.95 2.42-2.16 2.42Z"/></svg><span>Join our Discord</span></a>
+    </div>
+  </footer>
+
+  <button class="to-top glass" id="toTop" aria-label="Back to top">
+    <svg viewBox="0 0 24 24" width="20" height="20"><path d="M6 15l6-6 6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  </button>
+  <div class="toast glass" id="toast" role="status" aria-live="polite"></div>
+  <div class="burst" id="burst" aria-hidden="true"></div>
+
+  <script src="../js/common.js?v=54"></script>
+  <script src="../js/sidebar.js?v=51"></script>
+  <script src="../js/account-config.js?v=56"></script>
+  <script src="../js/account.js?v=62"></script>
+  <script src="../js/comments.js?v=60"></script>
+  <script src="../js/data.js?v=62" data-load="Items:MH_ITEMS, MPU:MH_MPU, CashSuffixes:MH_SUFFIX" data-run="setup-core.js, setup-builder.js"></script>
+</body>
+</html>

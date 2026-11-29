@@ -462,7 +462,7 @@
         {
           "nm": "Frenzied",
           "k": "S",
-          "u": "assets/wiki/dusk-dreamer-s-anguish.webp"
+          "u": "assets/wiki/FrenziedDreamersAnguish.png"
         },
         {
           "nm": "New Age",
@@ -1939,7 +1939,7 @@
         {
           "nm": "Frenzied",
           "k": "S",
-          "u": "assets/wiki/dusk-dreamer-s-nightmare.webp"
+          "u": "assets/wiki/FrenziedDreamersNightmare.png"
         }
       ]
     },

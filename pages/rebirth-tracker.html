@@ -13,7 +13,7 @@
   <script src="../js/settings.js?v=51"></script>
   <link rel="stylesheet" href="../css/style.css?v=62" />
   <link rel="stylesheet" href="../css/subpage.css?v=51" />
-  <link rel="stylesheet" href="../css/rebirth-tracker.css?v=51" />
+  <link rel="stylesheet" href="../css/rebirth-tracker.css?v=62" />
 </head>
 <body class="subpage rt-page">
   <div class="backdrop" aria-hidden="true">
@@ -100,7 +100,8 @@
           <a href="../index.html">Home</a><span>/</span><a href="rebirth.html">Rebirth</a><span>/</span><b>Tracker</b>
         </nav>
         <h1 class="intro" style="--d:1"><span class="shine rt-shine">Rebirth Tracker</span></h1>
-        <p class="lede intro" style="--d:2">Enter your life, your goal and how fast your setup rebirths to get an ETA. Log milestones as you go to see your progress on a graph. Everything is saved in this browser.</p>
+        <p class="lede intro" style="--d:2">Enter your life, your goal and how fast your setup rebirths to get an ETA. Log milestones (with a picture if you like) to see your progress on a graph. You get five slots, one for each save slot in game. Everything is saved in this browser, and to your account when you're signed in.</p>
+        <div class="rt-slots intro" style="--d:3" id="rtSlots" role="radiogroup" aria-label="Save slot"></div>
         <div class="stats intro" style="--d:3">
           <div class="stat glass"><strong id="hsLife">0</strong><span>Current life</span></div>
           <div class="stat glass"><strong id="hsGoal">0</strong><span>Goal</span></div>
@@ -203,6 +204,13 @@
             <label class="pf"><span>Life reached</span><input id="lgLife" type="number" min="1" inputmode="numeric" required /></label>
             <label class="pf"><span>Date</span><input id="lgDate" type="date" required /></label>
             <label class="pf grow"><span>Note <em>(optional)</em></span><input id="lgNote" type="text" maxlength="80" placeholder="e.g. First Sacrifice, new setup" /></label>
+            <div class="pf lg-pic"><span>Picture <em>(optional: a link, or upload one)</em></span>
+              <div class="lg-pic-row">
+                <input id="lgImg" type="url" inputmode="url" placeholder="https://… image link" aria-label="Picture link" />
+                <label class="rt-ghost file lg-up">Upload<input type="file" id="lgImgFile" accept="image/png,image/jpeg,image/webp,image/gif" /></label>
+              </div>
+              <div class="lg-pic-prev" id="lgImgPrev" hidden><img alt="" /><small></small><button type="button" aria-label="Remove picture">×</button></div>
+            </div>
             <div class="lg-btns">
               <button type="submit" class="rt-btn" id="lgSave">Add milestone</button>
               <button type="button" class="rt-ghost" id="lgCancel" hidden>Cancel</button>
@@ -223,7 +231,7 @@
         <div class="lg-foot">
           <button type="button" class="rt-ghost small" id="lgCsv">Export CSV</button>
           <button type="button" class="rt-ghost small" id="lgBackup">Download backup</button>
-          <label class="rt-ghost small file">Import backup<input type="file" id="lgImport" accept=".json,application/json" /></label>
+          <label class="rt-ghost small file" title="A backup from this tracker, or a milestone export (.json)">Import .json<input type="file" id="lgImport" accept=".json,application/json" /></label>
           <button type="button" class="rt-ghost small" id="lgExample">Load example</button>
           <button type="button" class="rt-ghost small danger" id="lgClear">Clear log</button>
         </div>
@@ -257,6 +265,6 @@
   <script src="../js/account-config.js?v=56"></script>
   <script src="../js/account.js?v=62"></script>
   <script src="../js/comments.js?v=60"></script>
-  <script src="../js/data.js?v=52" data-load="Rebirth:MH_REBIRTH" data-run="rebirth-tracker.js"></script>
+  <script src="../js/data.js?v=62" data-load="Rebirth:MH_REBIRTH" data-run="rebirth-tracker.js"></script>
 </body>
 </html>

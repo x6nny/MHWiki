@@ -1,7 +1,10 @@
 /* =========================================================
    Rebirth Tracker page
    Data: window.MH_REBIRTH (data/Rebirth.json) for item unlocks
-   Saved in localStorage ("mh-rebirth-tracker-v1")
+   Saved in localStorage ("mh-rebirth-tracker-v1"):
+     { v: 2, active: "1", slots: { "1": { plan, log }, … "5": … }, plan }
+   (plan at the top is a copy of the active slot's, for profiles and older pages)
+   Milestone pictures: a link (synced) or an upload, kept on this device in IndexedDB ("local:<id>")
    ========================================================= */
 (() => {
   const RB = window.MH_REBIRTH || { items: [] };
@@ -31,10 +34,80 @@
 
   /* ---------- State ---------- */
   const DEF = { life: 1, goal: 1000, min: 1, sec: 30, skip: 0, hours: 3, days: 7, s: false };
-  let st = { plan: { ...DEF }, log: [] };
-  try { const s = JSON.parse(localStorage.getItem(KEY) || "null"); if (s) st = { plan: { ...DEF, ...(s.plan || {}) }, log: Array.isArray(s.log) ? s.log : [] }; } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
-  const P = st.plan;
+  const SLOTS = ["1", "2", "3", "4", "5"];
+  const blank = () => ({ plan: { ...DEF }, log: [] });
+  const fixSlot = v => ({ plan: { ...DEF, ...((v && v.plan) || {}) }, log: Array.isArray(v && v.log) ? v.log.filter(x => x && x.life >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(x.date)) : [] });
+  const all = { active: "1", slots: {} };
+  let migrate = false;
+  try {
+    const v = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (v && v.slots) { all.active = SLOTS.includes(String(v.active)) ? String(v.active) : "1"; SLOTS.forEach(k => { if (v.slots[k]) all.slots[k] = fixSlot(v.slots[k]); }); }
+    else if (v) { all.slots["1"] = fixSlot(v); migrate = true; }   // saved before there were slots
+  } catch (e) {}
+  if (!all.slots[all.active]) all.slots[all.active] = blank();
+  let st = all.slots[all.active];
+  const save = () => {
+    const out = { v: 2, active: all.active, slots: {}, plan: st.plan };
+    SLOTS.forEach(k => { const x = all.slots[k]; if (x && (x.log.length || JSON.stringify(x.plan) !== JSON.stringify(DEF) || k === all.active)) out.slots[k] = x; });
+    try { localStorage.setItem(KEY, JSON.stringify(out)); } catch (e) { MH.toast("Couldn't save: this browser's storage is full"); }
+  };
+  let P = st.plan;
+  const hasData = k => { const x = all.slots[k]; return !!(x && (x.log.length || x.plan.life > 1 || x.plan.goal !== DEF.goal)); };
+
+  /* ---------- Milestone pictures ---------- */
+  // Uploaded pictures are shrunk and kept in this browser (IndexedDB); links are just stored as text.
+  const PICS = (() => {
+    let dbp = null;
+    const open = () => dbp || (dbp = new Promise((ok, no) => {
+      const r = indexedDB.open("mh-rebirth-pictures", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("pics");
+      r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error);
+    }));
+    const run = (mode, fn) => open().then(db => new Promise((ok, no) => {
+      const t = db.transaction("pics", mode), req = fn(t.objectStore("pics"));
+      t.oncomplete = () => ok(req && req.result); t.onerror = () => no(t.error); t.onabort = () => no(t.error);
+    }));
+    return { get: k => run("readonly", s => s.get(k)), put: (k, v) => run("readwrite", s => s.put(v, k)), del: k => run("readwrite", s => s.delete(k)), keys: () => run("readonly", s => s.getAllKeys()) };
+  })();
+  const isLink = v => /^https?:\/\/[^\s"'<>]+$/i.test(String(v || ""));
+  const isLocal = v => /^local:[a-z0-9]+$/.test(String(v || ""));
+  const isDiscord = v => /^https:\/\/(cdn|media)\.discordapp\.(com|net)\/attachments\//i.test(String(v || ""));
+  // a Discord attachment link has its expiry time in ex= (hex seconds)
+  const discordExpired = v => { const m = /[?&]ex=([0-9a-f]+)/i.exec(String(v || "")); return isDiscord(v) && m ? parseInt(m[1], 16) * 1000 < Date.now() : false; };
+  const urls = new Map();
+  // resolves a picture to something an <img> can show (or null if it's on another device)
+  async function picSrc(ref) {
+    if (isLink(ref)) return ref;
+    if (!isLocal(ref)) return null;
+    if (urls.has(ref)) return urls.get(ref);
+    let b = null; try { b = await PICS.get(ref.slice(6)); } catch (e) {}
+    const u = b ? URL.createObjectURL(b) : null;
+    urls.set(ref, u);
+    return u;
+  }
+  // shrink an uploaded picture so lots of them fit in the browser (longest side 1600px)
+  async function shrink(file) {
+    const im = await new Promise((ok, no) => { const u = URL.createObjectURL(file), i = new Image(); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = () => { URL.revokeObjectURL(u); no(); }; i.src = u; });
+    const k = Math.min(1, 1600 / Math.max(im.naturalWidth, im.naturalHeight));
+    const c = document.createElement("canvas"); c.width = Math.max(1, Math.round(im.naturalWidth * k)); c.height = Math.max(1, Math.round(im.naturalHeight * k));
+    c.getContext("2d").drawImage(im, 0, 0, c.width, c.height);
+    const blob = await new Promise(ok => c.toBlob(b => ok(b), "image/webp", .86));
+    return blob && blob.type === "image/webp" ? blob : await new Promise(ok => c.toBlob(b => ok(b), "image/jpeg", .86));
+  }
+  async function storeUpload(file) {
+    if (!/^image\//.test(file.type)) throw new Error("That isn't a picture.");
+    if (file.size > 25e6) throw new Error("That picture is over 25 MB.");
+    const blob = await shrink(file);
+    if (!blob) throw new Error("That picture couldn't be read.");
+    const id = Math.random().toString(36).slice(2, 12);
+    await PICS.put(id, blob);
+    return "local:" + id;
+  }
+  // forget uploaded pictures no milestone uses any more
+  async function tidyPics() {
+    const used = new Set(SLOTS.flatMap(k => (all.slots[k] ? all.slots[k].log : []).map(x => x.img).filter(isLocal).map(r => r.slice(6))));
+    try { (await PICS.keys()).forEach(k => { if (!used.has(k)) PICS.del(k); }); } catch (e) {}
+  }
 
   /* ---------- Helpers ---------- */
   const L = n => (P.s ? "S+" : "") + fmt(n);
@@ -105,6 +178,31 @@
   F.life.addEventListener("focus", () => { lifeBefore = P.life; });
   F.life.addEventListener("change", () => { F.life.value = P.life; if (lifeBefore < P.goal && P.life >= P.goal && lifeBefore >= P.goal * .5) celebrate(); lifeBefore = P.life; });
 
+  /* ================= Save slots ================= */
+  const slotBox = $("#rtSlots");
+  function drawSlots() {
+    slotBox.innerHTML = `<span class="rs-lbl">Slot</span>` + SLOTS.map(k => {
+      const x = all.slots[k], on = k === all.active, has = hasData(k);
+      return `<button type="button" role="radio" aria-checked="${on}" data-slot="${k}" class="${has ? "has" : ""}" title="Slot ${k}${has ? ` · life ${L2(x.plan)}` : " · empty"}"><b>${k}</b><small>${has ? esc(L2(x.plan)) : "Empty"}</small></button>`;
+    }).join("");
+  }
+  const L2 = p => (p.s ? "S+" : "") + short(p.life);
+  const short = n => n >= 1e6 ? (n / 1e6).toFixed(n >= 1e7 ? 1 : 2).replace(/\.?0+$/, "") + "M" : n >= 1e4 ? Math.round(n / 1e3) + "k" : fmt(n);
+  function useSlot(k, force) {
+    if (!SLOTS.includes(k) || (k === all.active && !force)) return;
+    if (!all.slots[k]) all.slots[k] = blank();
+    all.active = k; st = all.slots[k]; P = st.plan;
+    Object.entries(F).forEach(([kk, el]) => el.value = P[kk]);
+    sBtn.setAttribute("aria-pressed", P.s); sBtn.classList.toggle("on", P.s);
+    lifeBefore = P.life;
+    endEdit(); save(); drawSlots(); render(); logRender(); chart();
+  }
+  slotBox.addEventListener("click", e => { const b = e.target.closest("[data-slot]"); if (b) { useSlot(b.dataset.slot); MH.toast(`Slot ${b.dataset.slot}`); } });
+  slotBox.addEventListener("keydown", e => {
+    const i = SLOTS.indexOf(all.active), d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];
+    if (!d) return; e.preventDefault(); useSlot(SLOTS[(i + d + 5) % 5]); slotBox.querySelector('[aria-checked="true"]')?.focus();
+  });
+
   /* ================= Goal ring ticks ================= */
   $("#grTicks").innerHTML = Array.from({ length: 60 }, (_, i) => {
     const a = i / 60 * Math.PI * 2 - Math.PI / 2, r1 = i % 5 ? 112 : 108, r2 = 116;
@@ -114,6 +212,7 @@
   /* ================= Render plan ================= */
   function render() {
     const c = calc(), done = P.goal <= P.life;
+    drawSlots();
     // hero
     tween($("#hsLife"), P.life, L); tween($("#hsGoal"), P.goal, L); tween($("#hsRate"), c.lph, v => v >= 100 ? fmt(v) : (+v.toFixed(1)).toString());
     $("#hsDays").textContent = done ? "Done!" : days(c.calDays);
@@ -197,20 +296,42 @@
   /* ================= Milestone log ================= */
   const lf = { life: $("#lgLife"), date: $("#lgDate"), note: $("#lgNote") };
   lf.date.value = iso(new Date()); lf.date.max = iso(new Date());
-  let editing = null;
+  let editing = null, formPic = "";
   const uid = () => Math.random().toString(36).slice(2, 9);
+  const picIn = $("#lgImg"), picPrev = $("#lgImgPrev");
+  async function showFormPic() {
+    picPrev.hidden = !formPic;
+    if (!formPic) return;
+    const src = await picSrc(formPic), im = picPrev.querySelector("img");
+    im.hidden = !src; if (src) im.src = src;
+    picPrev.querySelector("small").textContent = isLocal(formPic) ? (src ? "Uploaded (saved on this device)" : "Uploaded on another device") : discordExpired(formPic) ? "This Discord link has expired" : "Link";
+  }
+  picIn.addEventListener("input", () => {
+    const v = picIn.value.trim();
+    if (!v) { if (!isLocal(formPic)) { formPic = ""; showFormPic(); } return; }
+    if (isLink(v)) { formPic = v; showFormPic(); }
+  });
+  picIn.addEventListener("change", () => { const v = picIn.value.trim(); if (v && !isLink(v)) MH.toast("Picture links start with https://"); });
+  $("#lgImgFile").addEventListener("change", async e => {
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    try { formPic = await storeUpload(f); picIn.value = ""; showFormPic(); MH.toast("Picture added"); }
+    catch (err) { MH.toast(err.message || "That picture couldn't be added"); }
+  });
+  picPrev.querySelector("button").addEventListener("click", () => { formPic = ""; picIn.value = ""; showFormPic(); });
   const sorted = () => st.log.slice().sort((a, b) => a.date.localeCompare(b.date) || a.life - b.life);
 
   $("#logForm").addEventListener("submit", e => {
     e.preventDefault();
     const life = Math.round(+lf.life.value), date = lf.date.value;
     if (!(life >= 1) || !date) { MH.toast("Enter a life and a date"); return; }
-    if (editing) { Object.assign(st.log.find(x => x.id === editing), { life, date, note: lf.note.value.trim() }); MH.toast("Milestone updated"); }
-    else { st.log.push({ id: uid(), life, date, note: lf.note.value.trim() }); MH.toast(`Logged ${L(life)} on ${fmtDate(parseISO(date), true)}`); }
+    const img = formPic && (isLink(formPic) || isLocal(formPic)) ? formPic : undefined;
+    if (editing) { const x = st.log.find(v => v.id === editing); Object.assign(x, { life, date, note: lf.note.value.trim() }); if (img) x.img = img; else delete x.img; MH.toast("Milestone updated"); }
+    else { st.log.push({ id: uid(), life, date, note: lf.note.value.trim(), ...(img ? { img } : {}) }); MH.toast(`Logged ${L(life)} on ${fmtDate(parseISO(date), true)}`); }
     if (life > P.life && date === iso(new Date())) { const was = P.life; P.life = life; F.life.value = life; if (was < P.goal && life >= P.goal) setTimeout(celebrate, 300); }
     endEdit(); save(); logRender(true); render();
   });
-  function endEdit() { editing = null; lf.life.value = ""; lf.note.value = ""; lf.date.value = iso(new Date()); $("#lgSave").textContent = "Add milestone"; $("#lgCancel").hidden = true; }
+  function endEdit() { editing = null; formPic = ""; picIn.value = ""; showFormPic(); lf.life.value = ""; lf.note.value = ""; lf.date.value = iso(new Date()); $("#lgSave").textContent = "Add milestone"; $("#lgCancel").hidden = true; tidyPics(); }
   $("#lgCancel").addEventListener("click", endEdit);
   $("#lgNow").addEventListener("click", () => {
     const d = iso(new Date()), ex = st.log.find(x => x.date === d && x.life === P.life);
@@ -251,7 +372,7 @@
     box.innerHTML = items.map(([k, v]) => `<div><small>${k}</small><b>${esc(v)}</b></div>`).join("")
       + (S.best ? `<p class="lg-best">Best stretch: <b>${esc(S.best.r >= 100 ? fmt(S.best.r) : S.best.r.toFixed(1))} lives/day</b> from ${esc(fmtDate(parseISO(S.best.from.date), true))} to ${esc(fmtDate(parseISO(S.best.to.date), true))}.</p>` : "");
     const rows = S.s.slice().reverse();
-    list.innerHTML = `<div class="lr head"><span>Date</span><span>Life</span><span>Change</span><span>Note</span><span></span></div>` + rows.map((x, i) => {
+    list.innerHTML = `<div class="lr head"><span>Date</span><span>Life</span><span>Change</span><span>Note</span><span>Picture</span><span></span></div>` + rows.map((x, i) => {
       const prev = rows[i + 1], ch = prev ? x.life - prev.life : null;
       const dd = prev ? (parseISO(x.date) - parseISO(prev.date)) / DAY : 0;
       return `<div class="lr${flashNew && i === 0 ? "" : ""}" data-id="${x.id}">
@@ -259,22 +380,63 @@
         <span class="lr-l">${esc(L(x.life))}</span>
         <span class="lr-c ${ch > 0 ? "up" : ch < 0 ? "down" : ""}">${ch == null ? "Start" : `${ch > 0 ? "+" : ""}${fmt(ch)}${dd > 0 ? `<small> in ${days(dd)}</small>` : ""}`}</span>
         <span class="lr-n">${esc(x.note || "")}</span>
+        <span class="lr-p">${x.img ? `<button type="button" class="pic" aria-label="View picture" data-ref="${esc(x.img)}"><i class="wait"></i></button>` : ""}</span>
         <span class="lr-a"><button type="button" class="ed" aria-label="Edit">✎</button><button type="button" class="rm" aria-label="Delete">×</button></span>
       </div>`;
     }).join("");
+    fillThumbs(list);
+  }
+  // put the pictures into the little thumbnail buttons
+  function fillThumbs(root) {
+    root.querySelectorAll(".pic[data-ref]").forEach(async b => {
+      const ref = b.dataset.ref, src = await picSrc(ref);
+      const bad = why => { b.innerHTML = `<i class="bad">!</i>`; b.title = why; b.classList.add("broken"); };
+      if (!src) { bad(isLocal(ref) ? "This picture was uploaded on another device" : "Not a picture link"); return; }
+      const im = new Image(); im.alt = ""; im.decoding = "async";
+      im.onload = () => { b.innerHTML = ""; b.appendChild(im); };
+      im.onerror = () => bad(discordExpired(ref) ? "This Discord link has expired" : "This picture link doesn't load");
+      im.src = src;
+    });
+  }
+  // full-size picture
+  async function viewPic(x) {
+    const src = await picSrc(x.img);
+    const back = document.createElement("div");
+    back.className = "pv-back";
+    back.innerHTML = `<figure class="pv glass" role="dialog" aria-modal="true" aria-label="Milestone picture">
+      <button type="button" class="pv-x" aria-label="Close">×</button>
+      <div class="pv-img">${src ? `<img src="${esc(src)}" alt="Life ${esc(L(x.life))} on ${esc(fmtDate(parseISO(x.date), true))}" />` : ""}<p class="pv-bad"${src ? " hidden" : ""}></p></div>
+      <figcaption><b>Life ${esc(L(x.life))}</b><span>${esc(fmtDate(parseISO(x.date), true))}</span>${x.note ? `<em>${esc(x.note)}</em>` : ""}
+        <span class="pv-acts">${isLink(x.img) ? `<a href="${esc(x.img)}" target="_blank" rel="noopener noreferrer">Open link</a>` : ""}<button type="button" class="pv-edit">Change picture</button></span></figcaption>
+    </figure>`;
+    document.body.appendChild(back);
+    const why = back.querySelector(".pv-bad");
+    const setBad = () => { why.hidden = false; why.textContent = isLocal(x.img) ? "This picture was uploaded on another device, so it's only there." : discordExpired(x.img) ? "This Discord link has expired (Discord links stop working about a day after they're posted). Press Change picture to upload it instead." : "This picture link doesn't load."; back.querySelector(".pv-img img")?.remove(); };
+    if (!src) setBad(); else back.querySelector(".pv-img img").onerror = setBad;
+    const close = () => { back.remove(); document.removeEventListener("keydown", key); };
+    const key = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", key);
+    back.addEventListener("click", e => {
+      if (e.target === back || e.target.closest(".pv-x")) close();
+      else if (e.target.closest(".pv-edit")) { close(); startEdit(x); setTimeout(() => picIn.focus(), 400); }
+    });
+    back.querySelector(".pv-x").focus();
+  }
+  function startEdit(x) {
+    editing = x.id; lf.life.value = x.life; lf.date.value = x.date; lf.note.value = x.note || "";
+    formPic = x.img || ""; picIn.value = isLink(formPic) ? formPic : ""; showFormPic();
+    $("#lgSave").textContent = "Save changes"; $("#lgCancel").hidden = false; lf.life.focus();
+    $("#logForm").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" });
   }
   $("#lgList").addEventListener("click", e => {
     const r = e.target.closest(".lr[data-id]"); if (!r) return;
     const x = st.log.find(v => v.id === r.dataset.id);
+    if (e.target.closest(".pic")) { viewPic(x); return; }
     if (e.target.closest(".rm")) {
       st.log = st.log.filter(v => v.id !== x.id); save(); r.classList.add("out");
-      setTimeout(() => { logRender(); chart(); }, RM ? 0 : 250); MH.toast("Milestone deleted"); return;
+      setTimeout(() => { logRender(); chart(); }, RM ? 0 : 250); MH.toast("Milestone deleted"); tidyPics(); return;
     }
-    if (e.target.closest(".ed")) {
-      editing = x.id; lf.life.value = x.life; lf.date.value = x.date; lf.note.value = x.note || "";
-      $("#lgSave").textContent = "Save changes"; $("#lgCancel").hidden = false; lf.life.focus();
-      $("#logForm").scrollIntoView({ behavior: RM ? "auto" : "smooth", block: "center" });
-    }
+    if (e.target.closest(".ed")) startEdit(x);
   });
 
   // Export / import
@@ -286,21 +448,134 @@
   $("#lgCsv").addEventListener("click", () => {
     if (!st.log.length) { MH.toast("Nothing to export yet"); return; }
     const q = s => `"${String(s).replace(/"/g, '""')}"`;
-    download("rebirth-milestones.csv", ["date,life,note", ...sorted().map(x => `${x.date},${x.life},${q(x.note || "")}`)].join("\n"), "text/csv");
+    download(`rebirth-milestones-slot-${all.active}.csv`, ["date,life,note,picture", ...sorted().map(x => `${x.date},${x.life},${q(x.note || "")},${q(isLink(x.img) ? x.img : isLocal(x.img) ? "(uploaded)" : "")}`)].join("\n"), "text/csv");
   });
-  $("#lgBackup").addEventListener("click", () => download("rebirth-tracker-backup.json", JSON.stringify({ app: "MinersHavenWiki rebirth tracker", v: 1, ...st }, null, 2), "application/json"));
+  // backup: every slot, plus uploaded pictures so they can move to another device
+  $("#lgBackup").addEventListener("click", async () => {
+    const images = {};
+    for (const k of SLOTS) for (const x of (all.slots[k] ? all.slots[k].log : [])) {
+      if (!isLocal(x.img) || images[x.img.slice(6)]) continue;
+      try { const b = await PICS.get(x.img.slice(6)); if (b) images[x.img.slice(6)] = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); }); } catch (e) {}
+    }
+    const slots = {}; SLOTS.forEach(k => { if (hasData(k)) slots[k] = all.slots[k]; });
+    download("rebirth-tracker-backup.json", JSON.stringify({ app: "MinersHavenWiki rebirth tracker", v: 2, active: all.active, slots, images }, null, 2), "application/json");
+  });
+
+  /* ---------- Import: this tracker's backups, or a milestone export like
+     { "<player id>": { "slots": { "1": [ { "lives": 4000000, "ts": "2026-05-28T21:05:44Z", "image": "https://…" } ] }, "active_slot": 1, "timezone": "UTC" } } */
+  const dayIn = (ts, tz) => {
+    const d = new Date(ts); if (isNaN(d)) return null;
+    try { return new Intl.DateTimeFormat("en-CA", { timeZone: tz || "UTC", year: "numeric", month: "2-digit", day: "2-digit" }).format(d); }
+    catch (e) { return d.toISOString().slice(0, 10); }
+  };
+  const cleanLog = arr => (Array.isArray(arr) ? arr : []).filter(x => x && x.life >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(x.date))
+    .map(x => ({ id: String(x.id || uid()).slice(0, 20), life: Math.round(x.life), date: x.date, note: String(x.note || "").slice(0, 80), ...(isLink(x.img) || isLocal(x.img) ? { img: x.img } : {}) }));
+  function readImport(d) {
+    if (!d || typeof d !== "object") return null;
+    // this tracker's own backups
+    if (d.slots && Object.values(d.slots).some(v => v && !Array.isArray(v) && (v.log || v.plan)))
+      return { kind: "backup", players: [{ name: "", active: String(d.active || ""), slots: Object.fromEntries(Object.entries(d.slots).filter(([k]) => SLOTS.includes(k)).map(([k, v]) => [k, { plan: v.plan, log: cleanLog(v.log) }])) }], images: d.images || {} };
+    if (Array.isArray(d.log) || d.plan) return { kind: "backup", players: [{ name: "", active: "", slots: { [all.active]: { plan: d.plan, log: cleanLog(d.log) } } }], images: {} };
+    // milestone exports: one entry per player (or just one player's object)
+    const fromBot = (name, v) => {
+      if (!v || typeof v !== "object" || !v.slots || typeof v.slots !== "object") return null;
+      const slots = {};
+      Object.entries(v.slots).forEach(([k, arr]) => {
+        if (!SLOTS.includes(String(k)) || !Array.isArray(arr)) return;
+        const log = arr.map(e => {
+          const life = Math.round(+(e && (e.lives ?? e.life)));
+          const date = e && (e.ts || e.date) ? dayIn(e.ts || e.date, v.timezone) : null;
+          const img = e && (e.image || e.img);
+          return life >= 1 && date ? { id: uid(), life, date, note: String((e && e.note) || "").slice(0, 80), ...(isLink(img) ? { img } : {}) } : null;
+        }).filter(Boolean);
+        if (log.length) slots[String(k)] = { log };
+      });
+      return Object.keys(slots).length ? { name, active: v.active_slot != null ? String(v.active_slot) : "", slots } : null;
+    };
+    const one = fromBot("", d);
+    if (one) return { kind: "export", players: [one], images: {} };
+    const players = Object.entries(d).map(([k, v]) => fromBot(k, v)).filter(Boolean);
+    return players.length ? { kind: "export", players, images: {} } : null;
+  }
   $("#lgImport").addEventListener("change", e => {
-    const f = e.target.files[0]; if (!f) return;
-    f.text().then(t => {
-      const d = JSON.parse(t);
-      const log = (d.log || []).filter(x => x && x.life >= 1 && /^\d{4}-\d{2}-\d{2}$/.test(x.date)).map(x => ({ id: x.id || uid(), life: Math.round(x.life), date: x.date, note: String(x.note || "").slice(0, 80) }));
-      if (!log.length && !d.plan) throw 0;
-      st.log = log;
-      if (d.plan) { Object.assign(P, DEF, d.plan); Object.entries(F).forEach(([k, el]) => el.value = P[k]); sBtn.classList.toggle("on", P.s); sBtn.setAttribute("aria-pressed", P.s); }
-      save(); logRender(); render(); MH.toast(`Imported ${log.length} milestone${log.length === 1 ? "" : "s"}`);
-    }).catch(() => MH.toast("That file isn't a tracker backup"));
-    e.target.value = "";
+    const f = e.target.files[0]; e.target.value = "";
+    if (!f) return;
+    f.text().then(t => { const r = readImport(JSON.parse(t)); if (!r) throw 0; importWindow(r, f.name); })
+      .catch(() => MH.toast("That file isn't a tracker backup or milestone export"));
   });
+  function importWindow(r, fname) {
+    let pi = 0;
+    const back = document.createElement("div");
+    back.className = "pv-back";
+    back.innerHTML = `<div class="im glass" role="dialog" aria-modal="true" aria-labelledby="imT">
+      <div class="im-h"><h3 id="imT">Import milestones</h3><button type="button" class="pv-x" aria-label="Close">×</button></div>
+      <p class="im-file">${esc(fname)}</p>
+      ${r.players.length > 1 ? `<label class="pf"><span>Which player?</span><select id="imWho">${r.players.map((p, i) => `<option value="${i}">${esc(p.name || "Player " + (i + 1))}</option>`).join("")}</select></label>` : r.players[0].name ? `<p class="im-who">Player <b>${esc(r.players[0].name)}</b></p>` : ""}
+      <div id="imSlots"></div>
+      <div class="im-mode" role="radiogroup" aria-label="How to import">
+        <label><input type="radio" name="imMode" value="add" checked /><span><b>Add to my slots</b><small>Keeps what you have; skips milestones already there</small></span></label>
+        <label><input type="radio" name="imMode" value="replace" /><span><b>Replace those slots</b><small>Those slots' milestones are swapped for the file's</small></span></label>
+      </div>
+      <label class="ck"><input type="checkbox" id="imLife" checked /><span>Set each slot's current life to its newest milestone (when it's higher)</span></label>
+      <label class="ck" id="imGoRow"><input type="checkbox" id="imGo" checked /><span id="imGoT"></span></label>
+      <p class="im-warn" id="imWarn" hidden></p>
+      <div class="im-f"><button type="button" class="rt-ghost small" data-close>Cancel</button><button type="button" class="rt-btn" id="imOk">Import</button></div>
+    </div>`;
+    document.body.appendChild(back);
+    const B = q => back.querySelector(q);
+    const draw = () => {
+      const p = r.players[pi];
+      B("#imSlots").innerHTML = `<ul class="im-list">${Object.entries(p.slots).sort().map(([k, v]) => {
+        const lg = v.log.slice().sort((a, b) => a.date.localeCompare(b.date) || a.life - b.life), pics = lg.filter(x => x.img).length;
+        const mine = all.slots[k] && all.slots[k].log.length;
+        return `<li><b>Slot ${esc(k)}</b><span>${lg.length} milestone${lg.length === 1 ? "" : "s"}${lg.length ? ` · ${esc(fmtDate(parseISO(lg[0].date), true))} → ${esc(fmtDate(parseISO(lg[lg.length - 1].date), true))} · newest life ${esc(fmt(Math.max(...lg.map(x => x.life))))}` : ""}${pics ? ` · ${pics} picture${pics === 1 ? "" : "s"}` : ""}</span>${mine ? `<small>You already have ${mine} here</small>` : ""}</li>`;
+      }).join("")}</ul>`;
+      const act = SLOTS.includes(p.active) && p.slots[p.active] ? p.active : null;
+      B("#imGoRow").hidden = !act || act === all.active;
+      B("#imGoT").textContent = act ? `Switch to slot ${act} (the file's active slot)` : "";
+      const links = Object.values(p.slots).flatMap(v => v.log.map(x => x.img)).filter(isDiscord);
+      const dead = links.filter(discordExpired).length;
+      B("#imWarn").hidden = !links.length;
+      B("#imWarn").textContent = links.length ? `${links.length} picture${links.length === 1 ? " is a Discord link" : "s are Discord links"}. Discord links stop working about a day after they're posted${dead ? `, and ${dead === links.length ? (dead === 1 ? "this one already has" : "these already have") : dead + " already have"}` : ""}. They'll show as "expired"; you can upload the picture on that milestone instead.` : "";
+    };
+    B("#imWho")?.addEventListener("change", e => { pi = +e.target.value; draw(); });
+    draw();
+    const close = () => { back.remove(); document.removeEventListener("keydown", key); };
+    const key = e => { if (e.key === "Escape") close(); };
+    document.addEventListener("keydown", key);
+    back.addEventListener("click", e => { if (e.target === back || e.target.closest(".pv-x, [data-close]")) close(); });
+    B("#imOk").addEventListener("click", async () => {
+      const p = r.players[pi], replace = back.querySelector("[name=imMode]:checked").value === "replace";
+      // uploaded pictures inside one of this tracker's backups
+      for (const [id, url] of Object.entries(r.images || {})) {
+        if (!/^[a-z0-9]+$/.test(id) || !/^data:image\/(png|jpeg|webp|gif);base64,/.test(url)) continue;
+        try { await PICS.put(id, await (await fetch(url)).blob()); } catch (err) {}
+      }
+      let added = 0, skipped = 0;
+      for (const [k, v] of Object.entries(p.slots)) {
+        const tgt = all.slots[k] || (all.slots[k] = blank());
+        if (replace) { tgt.log = v.log.slice(); added += v.log.length; if (v.plan) tgt.plan = { ...DEF, ...v.plan }; }
+        else for (const x of v.log) {
+          const same = tgt.log.find(y => y.date === x.date && y.life === x.life);
+          if (same) { if (x.img && !same.img) same.img = x.img; skipped++; }
+          else { tgt.log.push({ ...x, id: tgt.log.some(y => y.id === x.id) ? uid() : x.id }); added++; }
+        }
+        if (B("#imLife").checked && tgt.log.length) {
+          const top = Math.max(...tgt.log.map(x => x.life));
+          if (top > tgt.plan.life) { tgt.plan.life = top; if (tgt.plan.goal <= top) tgt.plan.goal = goalAbove(top); }
+        }
+      }
+      const go = !B("#imGoRow").hidden && B("#imGo").checked ? p.active : (all.slots[all.active] ? all.active : Object.keys(p.slots)[0]);
+      close();
+      useSlot(go, true);
+      MH.toast(`Imported ${added} milestone${added === 1 ? "" : "s"}${skipped ? ` (${skipped} already there)` : ""}`);
+      tidyPics();
+    });
+    B("#imOk").focus();
+  }
+  // a round goal a bit above a life, for slots whose goal would already be reached
+  const goalAbove = n => { const m = Math.pow(10, Math.floor(Math.log10(n))); return Math.floor(n / m) * m + m; };
+
   $("#lgExample").addEventListener("click", () => {
     if (st.log.length && !confirmTwice($("#lgExample"), "Replace your log?")) return;
     const now = new Date(), c = calc();
@@ -414,7 +689,10 @@
   let rz; window.addEventListener("resize", () => { clearTimeout(rz); rz = setTimeout(chart, 150); });
 
   logReady = true;
+  drawSlots();
   render();
+  if (migrate) save();
+  tidyPics();
 
   /* Back to top */
   const toTop = $("#toTop");

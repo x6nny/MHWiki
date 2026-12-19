@@ -58167,5 +58167,33 @@
       "conveyor_wall": "Yes"
     },
     "rank": 100
+  },
+  {
+    "n": "Vampiric Monument",
+    "page": "",
+    "img": "https://github.com/x6nny/MHWiki/blob/main/assets/items/VampiricMonument.png",
+    "tier": "",
+    "event": null,
+    "type": "",
+    "quote": "",
+    "overview": "",
+    "cats": [],
+    "date": "",
+    "f": {
+      "item_size": "",
+      "source": "",
+      "created_by": "",
+      "cost": "",
+      "sell": "",
+      "rp_needed": "",
+      "reborn_proof": "",
+      "sacrifice_proof": "",
+      "conveyor_speed": "",
+      "conveyor_elevation": "",
+      "conveyor_wall": "",
+      "itemid": "",
+      "related_items": []
+    },
+    "rank": 0
   }
 ]
